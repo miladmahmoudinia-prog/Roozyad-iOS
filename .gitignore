@@ -1,0 +1,9 @@
+.DS_Store
+build/
+staging/
+*.ipa
+*.xcuserstate
+xcuserdata/
+Roozyad.xcodeproj/
+*.p12
+*.mobileprovision

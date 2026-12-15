@@ -1,0 +1,37 @@
+name: iOS CI
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test date and backup logic
+        run: swiftc Roozyad/Models.swift Tests/main.swift -o /tmp/roozyad-tests && /tmp/roozyad-tests
+      - name: Generate project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Build unsigned simulator app
+        run: xcodebuild -project Roozyad.xcodeproj -scheme Roozyad -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Build unsigned device app
+        run: xcodebuild -project Roozyad.xcodeproj -scheme Roozyad -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Package unsigned device artifact
+        run: |
+          mkdir -p staging/Payload
+          cp -R build/Build/Products/Release-iphoneos/Roozyad.app staging/Payload/
+          (cd staging && zip -qry ../Roozyad-unsigned.ipa Payload)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: roozyad-ios-unsigned
+          path: Roozyad-unsigned.ipa
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: roozyad-ios-simulator
+          path: build/Build/Products/Debug-iphonesimulator/Roozyad.app
+          retention-days: 7
