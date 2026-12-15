@@ -12,6 +12,27 @@ import UserNotifications
     init() {
         let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Roozyad", isDirectory: true)
         file = folder.appendingPathComponent("people.json")
+        #if DEBUG
+        if ScreenshotMode.enabled {
+            let cal = Jalali.calendar
+            let now = Date()
+            let samples: [(String,String,String,Int,Int)] = [
+                ("سارا احمدی","دوستان","تولد",2,28),
+                ("مریم و علی","خانواده","سالگرد ازدواج",7,8),
+                ("آراد رضایی","خانواده","تولد",12,12),
+                ("نگار محمدی","همکاران","روز آشنایی",19,5),
+                ("نیلوفر و امیر","بستگان","سالگرد نامزدی",25,3)
+            ]
+            people = samples.enumerated().map { index, sample in
+                let event = cal.date(byAdding: .day, value: sample.3, to: now) ?? now
+                let parts = cal.dateComponents([.year,.month,.day],from:event)
+                let y = (parts.year ?? Jalali.year) - sample.4
+                let m = parts.month ?? 1
+                return Person(id: Int64(index+1),name:sample.0,jYear:y,jMonth:m,jDay:min(parts.day ?? 1,Jalali.length(y,m)),category:sample.1,occasion:sample.2)
+            }
+            return
+        }
+        #endif
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             if FileManager.default.fileExists(atPath: file.path) {
@@ -23,6 +44,7 @@ import UserNotifications
         if let data = UserDefaults.standard.data(forKey: "reminders"), let saved = try? JSONDecoder().decode(ReminderSettings.self, from: data) { settings = saved }
     }
     @discardableResult func commit(_ rows: [Person]) -> Bool {
+        if ScreenshotMode.enabled { people = rows; return true }
         do {
             guard !locked else { throw BackupError.locked }
             guard rows.allSatisfy(Jalali.valid), Set(rows.map(\.id)).count == rows.count else { throw BackupError.invalid }
@@ -41,10 +63,12 @@ import UserNotifications
     func restore(_ rows: [Person], replace: Bool) { commit(Backup.merging(rows, into: replace ? [] : people)) }
     func saveSettings(_ value: ReminderSettings) {
         settings = value
+        if ScreenshotMode.enabled { return }
         if let data = try? JSONEncoder().encode(value) { UserDefaults.standard.set(data, forKey: "reminders") }
         schedule(requestPermission: value.enabled)
     }
     func schedule(requestPermission: Bool = false) {
+        if ScreenshotMode.enabled { return }
         notificationTask?.cancel()
         let rows = people, config = settings
         notificationTask = Task {

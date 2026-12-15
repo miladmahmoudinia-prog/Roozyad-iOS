@@ -8,7 +8,7 @@ permissions:
 jobs:
   build:
     runs-on: macos-15-intel
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Test date and backup logic
@@ -35,4 +35,12 @@ jobs:
         with:
           name: roozyad-ios-simulator
           path: build/Build/Products/Debug-iphonesimulator/Roozyad.app
+          retention-days: 7
+      - name: Capture actual iPhone screenshots
+        run: bash scripts/screenshots.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: roozyad-ios-screenshots
+          path: screenshots/*.png
+          if-no-files-found: error
           retention-days: 7

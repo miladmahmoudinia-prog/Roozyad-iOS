@@ -8,6 +8,25 @@ let lilac = Color(red: 0.94,green: 0.91,blue: 0.98)
 let rose = Color(red: 0.64,green: 0.23,blue: 0.40)
 let ink = Color(red: 0.15,green: 0.13,blue: 0.21)
 
+// Screenshot mode is compiled only in Debug, never in the distributed Release app.
+enum ScreenshotMode {
+    static var page: String? {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "--roozyad-screenshot"), args.indices.contains(i+1) { return args[i+1] }
+        #endif
+        return nil
+    }
+    static var enabled: Bool { page != nil }
+    static var tab: Int {
+        switch page {
+        case "greeting": return 1
+        case "settings": return 2
+        default: return 0
+        }
+    }
+}
+
 @main struct RoozyadApp: App {
     @StateObject private var store = Store()
     @Environment(\.scenePhase) private var phase
@@ -21,11 +40,12 @@ let ink = Color(red: 0.15,green: 0.13,blue: 0.21)
 }
 struct RootView: View {
     @EnvironmentObject var store: Store
+    @State private var selectedTab = ScreenshotMode.tab
     var body: some View {
-        TabView {
-            HomeView().tabItem { Label("مناسبت‌ها",systemImage:"calendar") }
-            GreetingView().tabItem { Label("پیام مناسبت",systemImage:"envelope.badge") }
-            SettingsView().tabItem { Label("امکانات",systemImage:"slider.horizontal.3") }
+        TabView(selection: $selectedTab) {
+            HomeView().tabItem { Label("مناسبت‌ها",systemImage:"calendar") }.tag(0)
+            GreetingView().tabItem { Label("پیام مناسبت",systemImage:"envelope.badge") }.tag(1)
+            SettingsView().tabItem { Label("امکانات",systemImage:"slider.horizontal.3") }.tag(2)
         }.alert("روزیاد",isPresented: Binding(get:{store.error != nil},set:{ if !$0 { store.error = nil } })) { Button("باشه",role:.cancel) {} } message: { Text(store.error ?? "") }
     }
 }
@@ -47,9 +67,10 @@ struct Banner: View {
 }
 struct HomeView: View {
     @EnvironmentObject var store: Store
-    @State private var filters = Filters()
+    @State private var filters = Filters(anniversaries: ScreenshotMode.page == "filter")
     @State private var editor: Person?
     @State private var deleting: Person?
+    @State private var didShowScreenshotEditor = false
     var rows: [Person] { store.people.filter(filters.matches).sorted { Jalali.days($0) < Jalali.days($1) } }
     var body: some View {
         NavigationStack {
@@ -72,6 +93,12 @@ struct HomeView: View {
                     } }
                 }.padding(16)
             }.background(paper).navigationTitle("روزیاد").navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement:.navigationBarTrailing) { Button { add() } label: { Image(systemName:"plus.circle.fill").font(.title2) }.accessibilityLabel("افزودن مناسبت").disabled(store.locked) } }
+            .onAppear {
+                if ScreenshotMode.page == "editor", !didShowScreenshotEditor {
+                    didShowScreenshotEditor = true
+                    editor = store.people.first
+                }
+            }
             .sheet(item:$editor) { p in EditorView(person:p) }
             .confirmationDialog("حذف مناسبت؟",isPresented:Binding(get:{deleting != nil},set:{if !$0 {deleting=nil}}),titleVisibility:.visible,presenting:deleting) { p in Button("حذف \(p.name)",role:.destructive) { store.delete(p); deleting=nil }; Button("انصراف",role:.cancel){} }
         }
