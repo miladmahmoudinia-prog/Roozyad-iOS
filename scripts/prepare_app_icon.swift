@@ -1,46 +1,48 @@
-import AppKit
+import CoreGraphics
 import Foundation
+import ImageIO
+import UniformTypeIdentifiers
 
 let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
 let sourceURL = root.appendingPathComponent("BrandAssets/roozyad-icon-source.png")
 let outputURL = root.appendingPathComponent("Roozyad/Assets.xcassets/AppIcon.appiconset/roozyad-icon.png")
 
-guard let source = NSImage(contentsOf: sourceURL) else {
+guard let sourceData = try? Data(contentsOf: sourceURL),
+      let source = CGImageSourceCreateWithData(sourceData as CFData, nil),
+      let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
     fatalError("Cannot open approved Roozyad icon at \(sourceURL.path)")
 }
 try FileManager.default.createDirectory(at: outputURL.deletingLastPathComponent(), withIntermediateDirectories: true)
 
 let side = 1024
-guard let bitmap = NSBitmapImageRep(
-    bitmapDataPlanes: nil,
-    pixelsWide: side,
-    pixelsHigh: side,
-    bitsPerSample: 8,
-    samplesPerPixel: 3,
-    hasAlpha: false,
-    isPlanar: false,
-    colorSpaceName: .deviceRGB,
-    bytesPerRow: 0,
-    bitsPerPixel: 0
-), let context = NSGraphicsContext(bitmapImageRep: bitmap) else {
+let colorSpace = CGColorSpaceCreateDeviceRGB()
+guard let context = CGContext(
+    data: nil,
+    width: side,
+    height: side,
+    bitsPerComponent: 8,
+    bytesPerRow: side * 4,
+    space: colorSpace,
+    bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+) else {
     fatalError("Could not create opaque 1024px icon bitmap")
 }
+context.interpolationQuality = .high
+let rect = CGRect(x: 0, y: 0, width: side, height: side)
+let colors = [
+    CGColor(colorSpace: colorSpace, components: [0.39, 0.13, 0.75, 1])!,
+    CGColor(colorSpace: colorSpace, components: [0.22, 0.07, 0.43, 1])!
+] as CFArray
+let gradient = CGGradient(colorsSpace: colorSpace, colors: colors, locations: [0, 1])!
+context.drawLinearGradient(gradient, start: CGPoint(x: 0, y: side), end: CGPoint(x: side, y: 0), options: [])
+context.draw(image, in: rect)
 
-NSGraphicsContext.saveGraphicsState()
-NSGraphicsContext.current = context
-context.imageInterpolation = .high
-let rect = NSRect(x: 0, y: 0, width: side, height: side)
-let background = NSGradient(colors: [
-    NSColor(calibratedRed: 0.39, green: 0.13, blue: 0.75, alpha: 1),
-    NSColor(calibratedRed: 0.22, green: 0.07, blue: 0.43, alpha: 1)
-])!
-background.draw(in: rect, angle: -45)
-source.draw(in: rect, from: NSRect(origin: .zero, size: source.size), operation: .sourceOver, fraction: 1)
-context.flushGraphics()
-NSGraphicsContext.restoreGraphicsState()
-
-guard let png = bitmap.representation(using: .png, properties: [:]) else {
-    fatalError("Could not encode 1024px app icon")
+guard let output = context.makeImage(),
+      let destination = CGImageDestinationCreateWithURL(outputURL as CFURL, UTType.png.identifier as CFString, 1, nil) else {
+    fatalError("Could not create 1024px PNG output")
 }
-try png.write(to: outputURL)
+CGImageDestinationAddImage(destination, output, nil)
+guard CGImageDestinationFinalize(destination) else {
+    fatalError("Could not write 1024px app icon")
+}
 print("Created opaque 1024×1024 AppIcon at \(outputURL.path)")
