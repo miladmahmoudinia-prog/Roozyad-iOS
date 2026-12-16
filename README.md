@@ -24,3 +24,5 @@ The app opens `sibche://applications/350132` for the store and shares this same 
 
 ## Brand assets and iOS app icon
 The approved Android/store icon is kept unchanged as `BrandAssets/roozyad-icon-source.png`. On macOS, `swift scripts/prepare_app_icon.swift` creates an opaque 1024×1024 AppIcon image (the system applies the iOS rounded mask). The Xcode asset catalog also contains vector illustrations converted from the Android project's original VectorDrawable assets: calendar, letter, add, settings, first-memory and no-results. These are used in the SwiftUI banners, add form and empty states. The iOS app version is 1.0.2 (build 3).
+
+The icon-preparation script uses the macOS CoreGraphics/ImageIO frameworks and writes an opaque PNG into the AppIcon asset set before Xcode builds.
