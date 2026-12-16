@@ -20,6 +20,8 @@ targets:
       - Roozyad
     settings:
       base:
+        PRODUCT_NAME: Roozyad
+        PRODUCT_MODULE_NAME: Roozyad
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: روزیاد
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
