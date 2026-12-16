@@ -12,8 +12,7 @@ mkdir -p screenshots
 for item in "01-home:home" "02-editor:editor" "03-filters:filter" "04-greeting:greeting" "05-settings:settings"; do
   name="${item%%:*}"
   page="${item##*:}"
-  xcrun simctl terminate "$DEVICE" "$BUNDLE" || true
-  xcrun simctl launch "$DEVICE" "$BUNDLE" --roozyad-screenshot "$page"
+  xcrun simctl launch --terminate-running-process "$DEVICE" "$BUNDLE" "roozyad-screenshot=$page"
   sleep 5
   xcrun simctl io "$DEVICE" screenshot "screenshots/$name.png"
 done

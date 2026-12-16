@@ -13,6 +13,9 @@ enum ScreenshotMode {
     static var page: String? {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
+        if let value = args.first(where: { $0.hasPrefix("roozyad-screenshot=") }) {
+            return String(value.dropFirst("roozyad-screenshot=".count))
+        }
         if let i = args.firstIndex(of: "--roozyad-screenshot"), args.indices.contains(i+1) { return args[i+1] }
         #endif
         return nil
