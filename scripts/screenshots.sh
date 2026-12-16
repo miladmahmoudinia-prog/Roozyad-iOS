@@ -6,7 +6,7 @@ APP=build/Build/Products/Debug-iphonesimulator/Roozyad.app
 BUNDLE=ir.tavalodyad.app
 xcrun simctl boot "$DEVICE" || true
 xcrun simctl bootstatus "$DEVICE" -b
-xcrun simctl status_bar "$DEVICE" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState unplugged --batteryLevel 100
+xcrun simctl status_bar "$DEVICE" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100 || echo 'Status bar override unavailable; continuing with actual screenshots'
 xcrun simctl install "$DEVICE" "$APP"
 mkdir -p screenshots
 for item in "01-home:home" "02-editor:editor" "03-filters:filter" "04-greeting:greeting" "05-settings:settings"; do
