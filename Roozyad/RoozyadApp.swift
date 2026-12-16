@@ -72,10 +72,17 @@ struct Tile: View {
 }
 struct Banner: View {
     var title: String; var subtitle: String; var icon: String
+    private var illustrationName: String {
+        switch icon {
+        case "envelope.open": return "art_letter"
+        case "calendar.badge.checkmark": return "art_settings"
+        default: return "art_calendar"
+        }
+    }
     var body: some View {
         HStack(spacing:16) {
             VStack(alignment:.leading,spacing:6) { Text(title).font(.title2.bold()); Text(subtitle).font(.subheadline).foregroundStyle(Color.white.opacity(0.9)) }.frame(maxWidth:.infinity,alignment:.leading)
-            ZStack { Circle().fill(.white.opacity(0.15)).frame(width:78,height:78); Image(systemName:icon).font(.system(size:42,weight:.light)).foregroundStyle(Color(red:1,green:0.87,blue:0.60)); Image(systemName:"sparkle").foregroundStyle(.white).offset(x:34,y:-31) }.accessibilityHidden(true)
+            Image(illustrationName).resizable().scaledToFit().frame(width:112,height:100).accessibilityHidden(true)
         }.foregroundStyle(.white).padding(18).background(LinearGradient(colors:[brand,Color(red:0.24,green:0.15,blue:0.42)],startPoint:.topLeading,endPoint:.bottomTrailing),in:RoundedRectangle(cornerRadius:24))
     }
 }
@@ -97,7 +104,7 @@ struct HomeView: View {
                         Menu { Button("همه مناسبت‌ها") { filters.occasion = nil; filters.anniversaries = false }; Button("همه سالگردها") { filters.occasion = nil; filters.anniversaries = true }; ForEach(Array(Set(store.people.map(\.occasion))).sorted(),id:\.self) { value in Button(value) { filters.occasion = value; filters.anniversaries = false } } } label: { filterLabel("نوع مناسبت",filters.anniversaries ? "همه سالگردها" : filters.occasion ?? "همه","calendar") }
                     }
                     HStack { Text("مناسبت‌های من").font(.headline); Spacer(); Text(fa(rows.count)).font(.caption).foregroundStyle(.secondary) }
-                    if rows.isEmpty { VStack(spacing:12) { Image(systemName:"calendar.badge.plus").font(.system(size:54)).foregroundStyle(brand); Text(store.people.isEmpty ? "اولین مناسبت را ثبت کنید" : "مناسبتی پیدا نشد").font(.headline); if store.people.isEmpty { Button("افزودن مناسبت") { add() }.buttonStyle(.borderedProminent).disabled(store.locked) } }.frame(maxWidth:.infinity).padding(30) }
+                    if rows.isEmpty { VStack(spacing:12) { Image(store.people.isEmpty ? "art_first_memory" : "art_no_results").resizable().scaledToFit().frame(width:132,height:118); Text(store.people.isEmpty ? "اولین مناسبت را ثبت کنید" : "مناسبتی پیدا نشد").font(.headline); if store.people.isEmpty { Button("افزودن مناسبت") { add() }.buttonStyle(.borderedProminent).disabled(store.locked) } }.frame(maxWidth:.infinity).padding(30) }
                     LazyVStack(spacing:8) { ForEach(rows) { p in
                         HStack(alignment:.top,spacing:10) {
                             Tile(icon:eventIcon(p.occasion))
@@ -129,6 +136,16 @@ struct EditorView: View {
     @State private var validation=""
     var body:some View {
         NavigationStack { Form {
+            Section {
+                HStack(spacing:12) {
+                    Image("art_add").resizable().scaledToFit().frame(width:92,height:82)
+                    VStack(alignment:.leading,spacing:5) {
+                        Text("افزودن مناسبت").font(.headline).foregroundStyle(ink)
+                        Text("یک روز مهم را برای همیشه به یاد بسپار.").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength:0)
+                }.padding(.vertical,4)
+            }.listRowBackground(lilac)
             Section { TextField("نام و نام خانوادگی",text:$person.name) }
             Section("نوع مناسبت و ارتباط") {
                 Picker("نوع مناسبت",selection:$person.occasion) { ForEach(Array(Set(defaultOccasions + store.people.map(\.occasion) + [person.occasion])).sorted(),id:\.self) { Text($0).tag($0) } }

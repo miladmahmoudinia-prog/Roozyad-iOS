@@ -11,6 +11,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Prepare 1024px app icon
+        run: swift scripts/prepare_app_icon.swift
       - name: Test date and backup logic
         run: swiftc Roozyad/Models.swift Roozyad/PublishedVersion.swift Tests/main.swift -o /tmp/roozyad-tests && /tmp/roozyad-tests
       - name: Generate project

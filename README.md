@@ -20,3 +20,7 @@
 
 ## Sibche update checks
 The app opens `sibche://applications/350132` for the store and shares this same deep link. When Sibche is unavailable it opens the Sibche homepage. The app checks `store/ios-version.json` over HTTPS on launch/foreground; it compares version components numerically, does not block offline usage, and does not prompt again for the same version during the same app process unless a manual check is requested. Update the JSON only **after** a release is available to users in Sibche, not when CI builds it. This repository's raw file must remain publicly reachable, or migrate the manifest to a stable public HTTPS host and change StoreLinks.manifest before shipping. The initial manifest version is 1.0.0; it is not confirmation of store approval.
+
+
+## Brand assets and iOS app icon
+The approved Android/store icon is kept unchanged as `BrandAssets/roozyad-icon-source.png`. On macOS, `swift scripts/prepare_app_icon.swift` creates an opaque 1024×1024 AppIcon image (the system applies the iOS rounded mask). The Xcode asset catalog also contains vector illustrations converted from the Android project's original VectorDrawable assets: calendar, letter, add, settings, first-memory and no-results. These are used in the SwiftUI banners, add form and empty states. The iOS app version is 1.0.2 (build 3).
