@@ -30,22 +30,36 @@ enum ScreenshotMode {
 @main struct RoozyadApp: App {
     @StateObject private var store = Store()
     @Environment(\.scenePhase) private var phase
+    @StateObject private var updates = UpdateChecker()
     var body: some Scene {
         WindowGroup {
-            RootView().environmentObject(store).environment(\.layoutDirection,.rightToLeft).preferredColorScheme(.light).tint(brand)
+            RootView().environmentObject(store).environmentObject(updates).environment(\.layoutDirection,.rightToLeft).preferredColorScheme(.light).tint(brand)
                 .onAppear { store.schedule() }
-                .onChange(of: phase) { value in if value == .active { store.schedule() } }
+                .task { await updates.check() }
+                .onChange(of: phase) { value in
+                    if value == .active {
+                        store.schedule()
+                        Task { await updates.check() }
+                    }
+                }
         }
     }
 }
 struct RootView: View {
     @EnvironmentObject var store: Store
     @State private var selectedTab = ScreenshotMode.tab
+    @EnvironmentObject private var updates: UpdateChecker
+    @Environment(\.openURL) private var openURL
     var body: some View {
         TabView(selection: $selectedTab) {
             HomeView().tabItem { Label("مناسبت‌ها",systemImage:"calendar") }.tag(0)
             GreetingView().tabItem { Label("پیام مناسبت",systemImage:"envelope.badge") }.tag(1)
             SettingsView().tabItem { Label("امکانات",systemImage:"slider.horizontal.3") }.tag(2)
+        }.alert("نسخه جدید روزیاد",isPresented: $updates.showUpdate) {
+            Button("بعداً",role:.cancel) {}
+            Button("به‌روزرسانی") { openStorePage(openURL) }
+        } message: {
+            Text("نسخه جدید روزیاد در سیبچه منتشر شده است. برای دریافت نسخه جدید، به سیبچه بروید.")
         }.alert("روزیاد",isPresented: Binding(get:{store.error != nil},set:{ if !$0 { store.error = nil } })) { Button("باشه",role:.cancel) {} } message: { Text(store.error ?? "") }
     }
 }
@@ -164,6 +178,8 @@ struct JSONDocument:FileDocument {
 }
 struct SettingsView:View {
     @EnvironmentObject var store:Store
+    @EnvironmentObject private var updates: UpdateChecker
+    @Environment(\.openURL) private var openURL
     @State private var config=ReminderSettings()
     @State private var exporting=false
     @State private var importing=false
@@ -173,8 +189,21 @@ struct SettingsView:View {
         Section { Banner(title:"روزیاد",subtitle:"روزهای مهم، همیشه به یاد",icon:"calendar.badge.checkmark") }
         Section("یادآوری‌ها") { Toggle("فعال‌سازی یادآوری",isOn:$config.enabled);Toggle("یادآوری روز مناسبت",isOn:$config.sameDay);Stepper("\(fa(config.advance)) روز قبل",value:$config.advance,in:1...30);Picker("ساعت",selection:$config.hour){ForEach(0..<24,id:\.self){Text(fa($0)).tag($0)}};Picker("دقیقه",selection:$config.minute){ForEach(0..<60,id:\.self){Text(fa($0)).tag($0)}};Button("ذخیره و درخواست اجازه اعلان") {store.saveSettings(config)};Text("به دلیل محدودیت iOS نزدیک‌ترین یادآوری‌ها برنامه‌ریزی می‌شوند؛ برای تازه شدن برنامه‌ریزی، برنامه را مرتب باز کنید.").font(.caption).foregroundStyle(.secondary) }
         Section("پشتیبان‌گیری و بازیابی") { Button {do{document=JSONDocument(data:try Backup.encode(store.people));exporting=true}catch{store.error=error.localizedDescription}} label:{Label("ذخیره فایل پشتیبان",systemImage:"square.and.arrow.up")}.disabled(store.locked);Button{importing=true}label:{Label("بازیابی فایل اندروید یا آیفون",systemImage:"square.and.arrow.down")}.disabled(store.locked) }
-        Section("درباره برنامه") { Text("نسخه ۱.۰.۰ آزمایشی"); Text("آفلاین و بدون تبلیغات"); Text("لینک فروشگاه آیفون پس از تعیین مسیر انتشار اضافه می‌شود.").font(.caption).foregroundStyle(.secondary) }
+        Section("معرفی روزیاد") {
+            Button { openStorePage(openURL) } label: { Label("روزیاد در سیبچه",systemImage:"storefront") }
+            ShareLink(item:"روزیاد؛ یادآور تولد، سالگرد و مناسبت‌های عزیزان.\n\(StoreLinks.sibche.absoluteString)") {
+                Label("اشتراک‌گذاری برنامه",systemImage:"square.and.arrow.up")
+            }
+            Button { Task { await updates.check(manual:true) } } label: { Label("بررسی به‌روزرسانی",systemImage:"arrow.clockwise") }
+        }
+        Section("درباره برنامه") {
+            Text("نسخه \(StoreLinks.installedVersion)")
+            Text("آفلاین و بدون تبلیغات")
+        }
     }.scrollContentBackground(.hidden).background(paper).navigationTitle("امکانات").navigationBarTitleDisplayMode(.inline).onAppear{config=store.settings}
+    .alert("به‌روزرسانی",isPresented:$updates.showCheckResult) {
+        Button("باشه",role:.cancel) {}
+    } message: { Text(updates.checkResult) }
     .fileExporter(isPresented:$exporting,document:document,contentType:.json,defaultFilename:"roozyad-backup"){ result in if case .failure(let e)=result{store.error=e.localizedDescription} }
     .fileImporter(isPresented:$importing,allowedContentTypes:[.json]){ result in do { let url=try result.get();let access=url.startAccessingSecurityScopedResource();defer{if access{url.stopAccessingSecurityScopedResource()}};pending=try Backup.decode(Data(contentsOf:url)) }catch{store.error=error.localizedDescription} }
     .confirmationDialog("بازیابی اطلاعات",isPresented:Binding(get:{pending != nil},set:{if !$0{pending=nil}}),titleVisibility:.visible,presenting:pending){rows in Button("افزودن بدون حذف اطلاعات") {store.restore(rows,replace:false);pending=nil};Button("جایگزینی تمام اطلاعات فعلی",role:.destructive){store.restore(rows,replace:true);pending=nil};Button("انصراف",role:.cancel){} } message:{rows in Text("\(fa(rows.count)) مناسبت آماده بازیابی است.")}

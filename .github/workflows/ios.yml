@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Test date and backup logic
-        run: swiftc Roozyad/Models.swift Tests/main.swift -o /tmp/roozyad-tests && /tmp/roozyad-tests
+        run: swiftc Roozyad/Models.swift Roozyad/PublishedVersion.swift Tests/main.swift -o /tmp/roozyad-tests && /tmp/roozyad-tests
       - name: Generate project
         run: |
           brew install xcodegen

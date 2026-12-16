@@ -17,3 +17,6 @@
 - رابط SwiftUI و اعلان‌ها هنوز در Xcode، Simulator و دستگاه واقعی کامپایل/تست نشده‌اند.
 - IPA بدون امضا مستقیماً نصب نمی‌شود؛ پذیرفته شدن آن برای امضای سیبچه و روش/هزینه انتشار باید از خود سیبچه تأیید شود. قبل از انتشار تنظیمات signing و bundle identifier، آیکون اصلی با کیفیت ۱۰۲۴، لینک فروشگاه و بررسی UI/اعلان/بازیابی الزامی است. کلید یا رمز شخصی در مخزن قرار ندهید.
 - لینک دانلود، اشتراک‌گذاری خود اپ و بررسی نسخه جدید از فروشگاه iOS پس از تعیین سازوکار سیبچه پیاده‌سازی می‌شوند؛ این قابلیت‌ها در نسخه اولیه فعال نیستند.
+
+## Sibche update checks
+The app opens `sibche://applications/350132` for the store and shares this same deep link. When Sibche is unavailable it opens the Sibche homepage. The app checks `store/ios-version.json` over HTTPS on launch/foreground; it compares version components numerically, does not block offline usage, and does not prompt again for the same version during the same app process unless a manual check is requested. Update the JSON only **after** a release is available to users in Sibche, not when CI builds it. This repository's raw file must remain publicly reachable, or migrate the manifest to a stable public HTTPS host and change StoreLinks.manifest before shipping. The initial manifest version is 1.0.0; it is not confirmation of store approval.

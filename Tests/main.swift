@@ -19,3 +19,10 @@ precondition(combined.count == 2 && Set(combined.map(\.id)).count == 2)
 precondition(messages(p).allSatisfy { !$0.1.contains("{name}") })
 precondition(fa(123) == "۱۲۳")
 print("Date, filtering, backup, import and message tests passed")
+
+// Store version checks: numeric comparison, not string ordering.
+precondition(PublishedVersion(version:"1.10.0").isNewer(than:"1.9.9") == true)
+precondition(PublishedVersion(version:"1.0.0").isNewer(than:"1.0") == false)
+precondition(PublishedVersion(version:"1.0.0").isNewer(than:"1.0.1") == false)
+precondition(PublishedVersion(version:"invalid").isNewer(than:"1.0.0") == nil)
+precondition(PublishedVersion(version:"1..2").isNewer(than:"1.0.0") == nil)
